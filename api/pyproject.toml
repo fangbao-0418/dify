@@ -57,7 +57,7 @@ dependencies = [
     "opentelemetry-propagator-b3==1.27.0",
     # opentelemetry-proto1.28.0 depends on protobuf (>=5.0,<6.0),
     # which is conflict with googleapis-common-protos (1.63.0)
-    "opentelemetry-proto==1.27.0",
+    "opentelemetry-proto==1.39.1",
     "opentelemetry-sdk==1.27.0",
     "opentelemetry-semantic-conventions==0.48b0",
     "opentelemetry-util-http==0.48b0",
