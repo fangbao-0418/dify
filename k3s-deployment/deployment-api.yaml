@@ -1,0 +1,108 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: dify
+  labels:
+    app: api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      containers:
+      - name: api
+        image: langgenius/dify-api:1.13.0
+        ports:
+        - containerPort: 5001
+        envFrom:
+        - configMapRef:
+            name: dify-config
+        env:
+        - name: MODE
+          value: "api"
+        - name: SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: dify-secret
+              key: SECRET_KEY
+        - name: INIT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: dify-secret
+              key: INIT_PASSWORD
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: dify-secret
+              key: DB_PASSWORD
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: dify-secret
+              key: REDIS_PASSWORD
+        - name: WEAVIATE_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: dify-secret
+              key: WEAVIATE_API_KEY
+        - name: PLUGIN_DAEMON_KEY
+          valueFrom:
+            secretKeyRef:
+              name: dify-secret
+              key: PLUGIN_DAEMON_KEY
+        - name: PLUGIN_DIFY_INNER_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: dify-secret
+              key: PLUGIN_DIFY_INNER_API_KEY
+        volumeMounts:
+        - name: api-storage
+          mountPath: /app/api/storage
+        resources:
+          requests:
+            cpu: "500m"
+            memory: "1Gi"
+          limits:
+            cpu: "1"
+            memory: "2Gi"
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 5001
+          initialDelaySeconds: 10
+          periodSeconds: 20
+          timeoutSeconds: 5
+          successThreshold: 1
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 5001
+          initialDelaySeconds: 30
+          periodSeconds: 60
+          timeoutSeconds: 5
+          successThreshold: 1
+          failureThreshold: 3
+      volumes:
+      - name: api-storage
+        persistentVolumeClaim:
+          claimName: api-storage-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: dify
+spec:
+  selector:
+    app: api
+  ports:
+  - port: 5001
+    targetPort: 5001
+    protocol: TCP

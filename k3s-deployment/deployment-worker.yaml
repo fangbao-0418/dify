@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  namespace: dify
+  labels:
+    app: worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: worker
+  template:
+    metadata:
+      labels:
+        app: worker
+    spec:
+      containers:
+      - name: worker
+        image: langgenius/dify-api:1.13.0
+        envFrom:
+        - configMapRef:
+            name: dify-config
+        env:
+        - name: MODE
+          value: "worker"
+        - name: SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: dify-secret
+              key: SECRET_KEY
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: dify-secret
+              key: DB_PASSWORD
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: dify-secret
+              key: REDIS_PASSWORD
+        - name: WEAVIATE_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: dify-secret
+              key: WEAVIATE_API_KEY
+        - name: PLUGIN_DAEMON_KEY
+          valueFrom:
+            secretKeyRef:
+              name: dify-secret
+              key: PLUGIN_DAEMON_KEY
+        - name: PLUGIN_DIFY_INNER_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: dify-secret
+              key: PLUGIN_DIFY_INNER_API_KEY
+        volumeMounts:
+        - name: api-storage
+          mountPath: /app/api/storage
+        resources:
+          requests:
+            cpu: "500m"
+            memory: "1Gi"
+          limits:
+            cpu: "1"
+            memory: "2Gi"
+        readinessProbe:
+          exec:
+            command:
+            - sh
+            - -c
+            - "celery -A app.celery status | grep -q 'OK'"
+          initialDelaySeconds: 10
+          periodSeconds: 20
+          timeoutSeconds: 5
+          successThreshold: 1
+          failureThreshold: 3
+        livenessProbe:
+          exec:
+            command:
+            - sh
+            - -c
+            - "celery -A app.celery status | grep -q 'OK'"
+          initialDelaySeconds: 30
+          periodSeconds: 60
+          timeoutSeconds: 5
+          successThreshold: 1
+          failureThreshold: 3
+      volumes:
+      - name: api-storage
+        persistentVolumeClaim:
+          claimName: api-storage-pvc

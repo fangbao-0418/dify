@@ -1,0 +1,84 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ssrf-proxy
+  namespace: dify
+  labels:
+    app: ssrf-proxy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ssrf-proxy
+  template:
+    metadata:
+      labels:
+        app: ssrf-proxy
+    spec:
+      containers:
+      - name: ssrf-proxy
+        image: langgenius/dify-ssrf-proxy:1.13.0
+        ports:
+        - containerPort: 3128
+        envFrom:
+        - configMapRef:
+            name: dify-config
+        env:
+        - name: SSRF_HTTP_PORT
+          value: "3128"
+        - name: SSRF_COREDUMP_DIR
+          value: "/var/spool/squid"
+        - name: SSRF_REVERSE_PROXY_PORT
+          value: "8194"
+        - name: SSRF_SANDBOX_HOST
+          value: "sandbox"
+        - name: SSRF_DEFAULT_TIME_OUT
+          value: "5"
+        - name: SSRF_DEFAULT_CONNECT_TIME_OUT
+          value: "5"
+        - name: SSRF_DEFAULT_READ_TIME_OUT
+          value: "5"
+        - name: SSRF_DEFAULT_WRITE_TIME_OUT
+          value: "5"
+        - name: SSRF_POOL_MAX_CONNECTIONS
+          value: "100"
+        - name: SSRF_POOL_MAX_KEEPALIVE_CONNECTIONS
+          value: "20"
+        - name: SSRF_POOL_KEEPALIVE_EXPIRY
+          value: "5.0"
+        resources:
+          requests:
+            cpu: "200m"
+            memory: "512Mi"
+          limits:
+            cpu: "500m"
+            memory: "1Gi"
+        readinessProbe:
+          tcpSocket:
+            port: 3128
+          initialDelaySeconds: 10
+          periodSeconds: 20
+          timeoutSeconds: 5
+          successThreshold: 1
+          failureThreshold: 3
+        livenessProbe:
+          tcpSocket:
+            port: 3128
+          initialDelaySeconds: 30
+          periodSeconds: 60
+          timeoutSeconds: 5
+          successThreshold: 1
+          failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ssrf-proxy
+  namespace: dify
+spec:
+  selector:
+    app: ssrf-proxy
+  ports:
+  - port: 3128
+    targetPort: 3128
+    protocol: TCP

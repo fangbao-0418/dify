@@ -1,0 +1,44 @@
+# ConfigMap 配置示例
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dify-config
+  namespace: dify
+data:
+  # 基础配置
+  CONSOLE_API_URL: "http://dify.local/api"
+  CONSOLE_WEB_URL: "http://dify.local"
+  SERVICE_API_URL: "http://dify.local/api"
+  APP_API_URL: "http://dify.local/api"
+  APP_WEB_URL: "http://dify.local"
+  FILES_URL: "http://dify.local"
+  
+  # 数据库配置
+  DB_TYPE: "postgresql"
+  DB_HOST: "postgres"
+  DB_PORT: "5432"
+  DB_DATABASE: "dify"
+  
+  # Redis配置
+  REDIS_HOST: "redis"
+  REDIS_PORT: "6379"
+  
+  # 向量库配置
+  VECTOR_STORE: "weaviate"
+  WEAVIATE_ENDPOINT: "http://weaviate:8080"
+  
+  # 插件配置
+  PLUGIN_DAEMON_URL: "http://plugin-daemon:5002"
+  
+  # 沙箱配置
+  CODE_EXECUTION_ENDPOINT: "http://sandbox:8194"
+  
+  # SSRF代理配置
+  SSRF_PROXY_HTTP_URL: "http://ssrf-proxy:3128"
+  SSRF_PROXY_HTTPS_URL: "http://ssrf-proxy:3128"
+  
+  # 其他配置
+  LOG_LEVEL: "INFO"
+  DEBUG: "false"
+  DEPLOY_ENV: "PRODUCTION"

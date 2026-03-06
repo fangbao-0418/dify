@@ -721,6 +721,7 @@ services:
     environment:
       # Use the shared environment variables.
       <<: *shared-api-worker-env
+      PYTHONHTTPSVERIFY: 0
       # Startup mode, 'api' starts the API server.
       MODE: api
       SENTRY_DSN: ${API_SENTRY_DSN:-}
@@ -751,6 +752,7 @@ services:
     volumes:
       # Mount the storage directory to the container, for storing user files.
       - ./volumes/app/storage:/app/api/storage
+      - ./tls.crt:/usr/local/share/ca-certificates/my-ca.crt
     networks:
       - ssrf_proxy_network
       - default
@@ -769,6 +771,7 @@ services:
       SENTRY_TRACES_SAMPLE_RATE: ${API_SENTRY_TRACES_SAMPLE_RATE:-1.0}
       SENTRY_PROFILES_SAMPLE_RATE: ${API_SENTRY_PROFILES_SAMPLE_RATE:-1.0}
       PLUGIN_MAX_PACKAGE_SIZE: ${PLUGIN_MAX_PACKAGE_SIZE:-52428800}
+      PYTHONHTTPSVERIFY: 0
       INNER_API_KEY_FOR_PLUGIN: ${PLUGIN_DIFY_INNER_API_KEY:-QaHbTe77CtuXmsfyhR7+vRjI/+XbV1AaFy691iy+kGDv2Jvy0/eAh8Y1}
     depends_on:
       init_permissions:
@@ -790,9 +793,12 @@ services:
     volumes:
       # Mount the storage directory to the container, for storing user files.
       - ./volumes/app/storage:/app/api/storage
+      - ./tls.crt:/usr/local/share/ca-certificates/my-ca.crt
     networks:
       - ssrf_proxy_network
       - default
+    # user: root
+    # command: sh -c "echo '=== COMMAND STARTED ===' && update-ca-certificates -v && echo 'Update done' && exec su -s /bin/bash dify -c 'celery -A app.celery worker -P gevent -c 1'"
 
   # worker_beat service
   # Celery beat for scheduling periodic tasks.
@@ -875,6 +881,8 @@ services:
                -c 'idle_in_transaction_session_timeout=${POSTGRES_IDLE_IN_TRANSACTION_SESSION_TIMEOUT:-0}'
     volumes:
       - ./volumes/db/data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
     healthcheck:
       test:
         [

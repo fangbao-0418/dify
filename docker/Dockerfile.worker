@@ -1,0 +1,11 @@
+# Dockerfile.worker
+FROM langgenius/dify-api:1.13.0
+# 请替换为您的实际镜像名称
+
+# 将证书复制到系统证书目录
+COPY tls.crt /usr/local/share/ca-certificates/my-ca.crt
+
+# 安装 ca-certificates 包并更新证书（如果基础镜像已包含可跳过安装）
+RUN apt-get update && apt-get install -y ca-certificates && \
+    update-ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
